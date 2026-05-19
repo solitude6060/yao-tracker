@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yao Tracker</title>
+  <style>
+    :root {
+      --navy: #16456B;
+      --blue: #E8F1FA;
+      --green: #EAF5EA;
+      --yellow: #FFF5DC;
+      --red: #FCE8E8;
+      --gray: #F4F6F8;
+      --text: #1F2937;
+      --border: #D9E1E8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--text);
+      background: #fff;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: var(--navy);
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header h1 { font-size: 1.25rem; font-weight: 600; }
+    .header-date { font-size: 0.9rem; opacity: 0.85; }
+
+    .tabs {
+      display: flex;
+      background: var(--gray);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab {
+      padding: 12px 20px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s;
+    }
+    .tab:hover { background: #E8EDF2; }
+    .tab.active {
+      background: white;
+      border-bottom-color: var(--navy);
+      font-weight: 600;
+    }
+
+    .container { max-width: 800px; margin: 0 auto; padding: 24px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .card {
+      background: var(--gray);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .status-btn {
+      padding: 8px 16px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: white;
+      transition: all 0.15s;
+    }
+    .status-btn:hover { border-color: var(--navy); }
+    .status-btn.active-green { background: #22C55E; color: white; border-color: #22C55E; }
+    .status-btn.active-yellow { background: #F59E0B; color: white; border-color: #F59E0B; }
+    .status-btn.active-red { background: #EF4444; color: white; border-color: #EF4444; }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .input-group label { font-size: 0.8rem; color: #6B7280; }
+    .input-group input, .input-group select, .input-group textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      background: white;
+    }
+    .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .todo-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--navy);
+    }
+    .todo-item.completed { opacity: 0.5; text-decoration: line-through; }
+    .todo-item .priority {
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .priority-p1 { background: #FCE8E8; color: #DC2626; }
+    .priority-p2 { background: #FEF3C7; color: #D97706; }
+    .priority-p3 { background: #E0F2FE; color: #0369A1; }
+    .todo-item .todo-text { flex: 1; font-size: 0.9rem; }
+    .todo-item .delete-btn {
+      background: none;
+      border: none;
+      color: #9CA3AF;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+    .todo-item .delete-btn:hover { color: #EF4444; }
+
+    .add-todo-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .add-todo-row input { flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+    .add-todo-row select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+    .add-btn {
+      padding: 10px 20px;
+      background: var(--navy);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .add-btn:hover { opacity: 0.9; }
+
+    .kpi-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .kpi-table th { background: var(--navy); color: white; text-align: left; padding: 10px; }
+    .kpi-table td { border: 1px solid var(--border); padding: 10px; }
+    .kpi-table tr:nth-child(even) td { background: #FBFCFD; }
+    .kpi-table .status-done { color: #22C55E; font-weight: 600; }
+    .kpi-table .status-wip { color: #F59E0B; font-weight: 600; }
+    .kpi-table .status-pending { color: #6B7280; }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .goal-item .goal-status {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .goal-item .goal-status.done { background: #22C55E; }
+    .goal-item .goal-status.wip { background: #F59E0B; }
+    .goal-item .goal-status.pending { background: #D1D5DB; }
+    .goal-item .goal-content { flex: 1; }
+    .goal-item .goal-content .goal-name { font-weight: 600; margin-bottom: 4px; }
+    .goal-item .goal-content .goal-detail { font-size: 0.85rem; color: #6B7280; }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    .action-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: opacity 0.15s;
+    }
+    .action-btn:hover { opacity: 0.85; }
+    .action-btn.primary { background: var(--navy); color: white; }
+    .action-btn.secondary { background: var(--gray); color: var(--text); }
+
+    .textarea-block {
+      width: 100%;
+      min-height: 200px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    .copy-hint {
+      font-size: 0.8rem;
+      color: #6B7280;
+      margin-top: 8px;
+    }
+
+    .flex-textarea {
+      width: 100%;
+      min-height: 300px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+
+    @media (max-width: 600px) {
+      .input-row { flex-direction: column; }
+      .add-todo-row { flex-direction: column; }
+      .kpi-table { font-size: 0.8rem; }
+      .kpi-table th, .kpi-table td { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Yao Tracker</h1>
+    <span class="header-date" id="headerDate"></span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="daily">Daily</button>
+    <button class="tab" data-tab="todo">Todo Check</button>
+    <button class="tab" data-tab="weekly">Weekly Check</button>
+    <button class="tab" data-tab="planning">Planning</button>
+    <button class="tab" data-tab="flexible">Flexible</button>
+    <button class="tab" data-tab="remaining">Remaining</button>
+  </nav>
+
+  <main class="container">
+    <!-- Daily Page -->
+    <div class="page active" id="page-daily">
+      <div class="card">
+        <div class="card-title">今日狀態</div>
+        <div class="status-bar">
+          <button class="status-btn" data-status="green">Green</button>
+          <button class="status-btn" data-status="yellow">Yellow</button>
+          <button class="status-btn" data-status="red">Red</button>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>睡眠（小時）</label>
+            <input type="number" id="sleepHours" min="0" max="12" step="0.5" value="7">
+          </div>
+          <div class="input-group">
+            <label>心情（1-10）</label>
+            <input type="number" id="moodScore" min="1" max="10" value="7">
+          </div>
+          <div class="input-group">
+            <label>運動</label>
+            <select id="exerciseDone">
+              <option value="no">未運動</option>
+              <option value="yes">已運動</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">今日必做（勾選完成）</div>
+        <div id="dailyTodos"></div>
+        <div class="add-todo-row">
+          <input type="text" id="newDailyTodo" placeholder="新增必做事項...">
+          <select id="newDailyTodoPriority">
+            <option value="p1">P1</option>
+            <option value="p2">P2</option>
+            <option value="p3">P3</option>
+          </select>
+          <button class="add-btn" onclick="addDailyTodo()">新增</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">P1 產出</div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>論文</label>
+            <input type="text" id="p1Paper" placeholder="今日論文進度...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>期末專題</label>
+            <input type="text" id="p1Project" placeholder="今日專題進度...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>期末考</label>
+            <input type="text" id="p1Exam" placeholder="今日複習進度...">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">晚上二擇一</div>
+        <div class="input-row">
+          <div class="input-group">
+            <select id="eveningChoice">
+              <option value="刷題">刷題</option>
+              <option value="唸書">唸書</option>
+            </select>
+          </div>
+          <div class="input-group" style="flex:1">
+            <input type="text" id="eveningDone" placeholder="完成內容...">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">明日三件必做</div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>1</label>
+            <input type="text" id="tomorrow1" placeholder="第一件事...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>2</label>
+            <input type="text" id="tomorrow2" placeholder="第二件事...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>3</label>
+            <input type="text" id="tomorrow3" placeholder="第三件事...">
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="saveDaily()">儲存</button>
+        <button class="action-btn secondary" onclick="exportDaily()">匯出今日記錄</button>
+      </div>
+    </div>
+
+    <!-- Todo Check Page -->
+    <div class="page" id="page-todo">
+      <div class="card">
+        <div class="card-title">待辦清單</div>
+        <div id="todoList"></div>
+        <div class="add-todo-row">
+          <input type="text" id="newTodo" placeholder="新增待辦...">
+          <select id="newTodoPriority">
+            <option value="p1">P1</option>
+            <option value="p2">P2</option>
+            <option value="p3">P3</option>
+          </select>
+          <button class="add-btn" onclick="addTodo()">新增</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="action-btn secondary" onclick="clearCompletedTodos()">清除已完成</button>
+      </div>
+    </div>
+
+    <!-- Weekly Check Page -->
+    <div class="page" id="page-weekly">
+      <div class="card">
+        <div class="card-title">本週狀態</div>
+        <div class="status-bar">
+          <button class="status-btn" data-status="green" data-tab="weekly">Green</button>
+          <button class="status-btn" data-status="yellow" data-tab="weekly">Yellow</button>
+          <button class="status-btn" data-status="red" data-tab="weekly">Red</button>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>最大偏離</label>
+            <input type="text" id="maxDeviation" placeholder="這週最大的偏離是什麼...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>最大進展</label>
+            <input type="text" id="maxProgress" placeholder="這週最大的進展是什麼...">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">KPI 追蹤</div>
+        <table class="kpi-table">
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>目標</th>
+              <th>實際</th>
+              <th>狀態</th>
+            </tr>
+          </thead>
+          <tbody id="kpiTableBody">
+            <tr>
+              <td>論文 short</td>
+              <td><input type="text" class="kpi-input" data-kpi="paper-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="paper-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="paper-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td>期末專題</td>
+              <td><input type="text" class="kpi-input" data-kpi="project-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="project-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="project-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td>期末考</td>
+              <td><input type="text" class="kpi-input" data-kpi="exam-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="exam-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="exam-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td>晚上二擇一</td>
+              <td><input type="text" class="kpi-input" data-kpi="evening-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="evening-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="evening-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td>運動</td>
+              <td><input type="text" class="kpi-input" data-kpi="exercise-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="exercise-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="exercise-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+            <tr>
+              <td>睡眠</td>
+              <td><input type="text" class="kpi-input" data-kpi="sleep-target" style="width:100%;border:none;background:transparent;"></td>
+              <td><input type="text" class="kpi-input" data-kpi="sleep-actual" style="width:100%;border:none;background:transparent;"></td>
+              <td><select class="kpi-select" data-kpi="sleep-status" style="border:none;background:transparent;">
+                <option value="pending">未開始</option>
+                <option value="wip">進行中</option>
+                <option value="done">完成</option>
+              </select></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">下週調整（最多 3 項）</div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>1</label>
+            <input type="text" id="adjust1" placeholder="調整 1...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>2</label>
+            <input type="text" id="adjust2" placeholder="調整 2...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>3</label>
+            <input type="text" id="adjust3" placeholder="調整 3...">
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="saveWeekly()">儲存</button>
+      </div>
+    </div>
+
+    <!-- Planning Page -->
+    <div class="page" id="page-planning">
+      <div class="card">
+        <div class="card-title">本週規劃摘要</div>
+        <textarea id="weeklyPlan" class="textarea-block" placeholder="寫下本週的規劃重點..."></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-title">明日規劃</div>
+        <textarea id="tomorrowPlan" class="textarea-block" placeholder="寫下明日的規劃..."></textarea>
+        <p class="copy-hint">可複製到明日 Daily 使用</p>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="savePlanning()">儲存</button>
+        <button class="action-btn secondary" onclick="copyTomorrowToToday()">複製到今日</button>
+      </div>
+    </div>
+
+    <!-- Flexible Page -->
+    <div class="page" id="page-flexible">
+      <div class="card">
+        <div class="card-title">彈性區域</div>
+        <textarea id="flexibleNotes" class="flex-textarea" placeholder="自由備忘錄、臨時想法、想法片段..." oninput="autoSaveFlexible()"></textarea>
+      </div>
+    </div>
+
+    <!-- Remaining Page -->
+    <div class="page" id="page-remaining">
+      <div class="card">
+        <div class="card-title">5/30 驗收目標</div>
+        <div id="goalsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">新增目標</div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>目標名稱</label>
+            <input type="text" id="newGoalName" placeholder="目標名稱...">
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="flex:1">
+            <label>目標描述</label>
+            <input type="text" id="newGoalDetail" placeholder="目標描述...">
+          </div>
+        </div>
+        <button class="add-btn" onclick="addGoal()">新增目標</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="saveGoals()">儲存</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Data
+    const STORAGE_KEY = 'yao-tracker-data';
+    const DEFAULT_GOALS = [
+      { id: 1, name: '論文 short 投稿', detail: '完成可投稿版本', status: 'pending' },
+      { id: 2, name: '期末專題', detail: '有可 demo / 可提交版本', status: 'pending' },
+      { id: 3, name: '期末考', detail: '完成考試範圍地圖 + 2 輪練習', status: 'pending' },
+      { id: 4, name: '運動', detail: '每週 3 次正式運動 + 1 次低強度恢復', status: 'pending' },
+      { id: 5, name: '作息', detail: '平日 00:00 前睡，07:30 起床', status: 'pending' }
+    ];
+
+    function getData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+      return {
+        dailyLog: null,
+        weeklyLog: {
+          overall: 'green',
+          maxDeviation: '',
+          maxProgress: '',
+          kpis: {},
+          adjustments: []
+        },
+        goals: DEFAULT_GOALS,
+        flexibleNotes: '',
+        weeklyPlan: '',
+        tomorrowPlan: ''
+      };
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // Date helpers
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function getWeekStr() {
+      const d = new Date();
+      const firstDay = new Date(d.setDate(d.getDate() - d.getDay() + 1));
+      return `${firstDay.getFullYear()}-W${String(Math.ceil(firstDay.getDate()/7)).padStart(2,'0')}`;
+    }
+
+    function formatDate(d) {
+      const weekdays = ['日','一','二','三','四','五','六'];
+      return `${d.getMonth()+1}/${d.getDate()}（${weekdays[d.getDay()]}）`;
+    }
+
+    // Tab navigation
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('page-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'daily') loadDaily();
+        if (tab.dataset.tab === 'weekly') loadWeekly();
+        if (tab.dataset.tab === 'planning') loadPlanning();
+        if (tab.dataset.tab === 'remaining') loadGoals();
+        if (tab.dataset.tab === 'flexible') loadFlexible();
+      });
+    });
+
+    // Status button toggle
+    document.querySelectorAll('.status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const parent = btn.closest('.status-bar');
+        parent.querySelectorAll('.status-btn').forEach(b => {
+          b.classList.remove('active-green','active-yellow','active-red');
+        });
+        const status = btn.dataset.status;
+        btn.classList.add('active-' + status);
+      });
+    });
+
+    // Daily todos
+    let dailyTodos = [];
+
+    function renderDailyTodos() {
+      const container = document.getElementById('dailyTodos');
+      container.innerHTML = dailyTodos.map((t, i) => `
+        <div class="todo-item ${t.completed ? 'completed' : ''}">
+          <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleDailyTodo(${i})">
+          <span class="priority priority-${t.priority}">${t.priority.toUpperCase()}</span>
+          <span class="todo-text">${t.text}</span>
+          <button class="delete-btn" onclick="deleteDailyTodo(${i})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addDailyTodo() {
+      const input = document.getElementById('newDailyTodo');
+      const select = document.getElementById('newDailyTodoPriority');
+      if (!input.value.trim()) return;
+      dailyTodos.push({ id: Date.now(), text: input.value.trim(), priority: select.value, completed: false });
+      input.value = '';
+      renderDailyTodos();
+    }
+
+    function toggleDailyTodo(i) {
+      dailyTodos[i].completed = !dailyTodos[i].completed;
+      renderDailyTodos();
+    }
+
+    function deleteDailyTodo(i) {
+      dailyTodos.splice(i, 1);
+      renderDailyTodos();
+    }
+
+    // Todo list (persistent)
+    let todoList = [];
+
+    function renderTodos() {
+      const container = document.getElementById('todoList');
+      container.innerHTML = todoList.map((t, i) => `
+        <div class="todo-item ${t.completed ? 'completed' : ''}">
+          <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTodo(${i})">
+          <span class="priority priority-${t.priority}">${t.priority.toUpperCase()}</span>
+          <span class="todo-text">${t.text}</span>
+          <button class="delete-btn" onclick="deleteTodo(${i})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addTodo() {
+      const input = document.getElementById('newTodo');
+      const select = document.getElementById('newTodoPriority');
+      if (!input.value.trim()) return;
+      todoList.push({ id: Date.now(), text: input.value.trim(), priority: select.value, completed: false });
+      input.value = '';
+      renderTodos();
+      saveData({ ...getData(), todoList });
+    }
+
+    function toggleTodo(i) {
+      todoList[i].completed = !todoList[i].completed;
+      renderTodos();
+      saveData({ ...getData(), todoList });
+    }
+
+    function deleteTodo(i) {
+      todoList.splice(i, 1);
+      renderTodos();
+      saveData({ ...getData(), todoList });
+    }
+
+    function clearCompletedTodos() {
+      todoList = todoList.filter(t => !t.completed);
+      renderTodos();
+      saveData({ ...getData(), todoList });
+    }
+
+    // Daily load/save
+    function loadDaily() {
+      const data = getData();
+      const today = getTodayStr();
+
+      if (data.dailyLog && data.dailyLog.date === today) {
+        document.getElementById('sleepHours').value = data.dailyLog.sleepHours || 7;
+        document.getElementById('moodScore').value = data.dailyLog.mood || 7;
+        document.getElementById('exerciseDone').value = data.dailyLog.exercise || 'no';
+        document.getElementById('p1Paper').value = data.dailyLog.p1Paper || '';
+        document.getElementById('p1Project').value = data.dailyLog.p1Project || '';
+        document.getElementById('p1Exam').value = data.dailyLog.p1Exam || '';
+        document.getElementById('eveningChoice').value = data.dailyLog.eveningChoice || '刷題';
+        document.getElementById('eveningDone').value = data.dailyLog.eveningDone || '';
+        document.getElementById('tomorrow1').value = data.dailyLog.tomorrow1 || '';
+        document.getElementById('tomorrow2').value = data.dailyLog.tomorrow2 || '';
+        document.getElementById('tomorrow3').value = data.dailyLog.tomorrow3 || '';
+        dailyTodos = data.dailyLog.dailyTodos || [];
+        todoList = data.todoList || [];
+
+        const statusBar = document.querySelector('#page-daily .status-bar');
+        statusBar.querySelectorAll('.status-btn').forEach(b => {
+          b.classList.remove('active-green','active-yellow','active-red');
+          if (b.dataset.status === data.dailyLog.status) {
+            b.classList.add('active-' + b.dataset.status);
+          }
+        });
+      } else {
+        document.getElementById('sleepHours').value = 7;
+        document.getElementById('moodScore').value = 7;
+        document.getElementById('exerciseDone').value = 'no';
+        document.getElementById('p1Paper').value = '';
+        document.getElementById('p1Project').value = '';
+        document.getElementById('p1Exam').value = '';
+        document.getElementById('eveningChoice').value = '刷題';
+        document.getElementById('eveningDone').value = '';
+        document.getElementById('tomorrow1').value = data.dailyLog?.tomorrow1 || '';
+        document.getElementById('tomorrow2').value = data.dailyLog?.tomorrow2 || '';
+        document.getElementById('tomorrow3').value = data.dailyLog?.tomorrow3 || '';
+        dailyTodos = [];
+
+        const statusBar = document.querySelector('#page-daily .status-bar');
+        statusBar.querySelectorAll('.status-btn').forEach(b => {
+          b.classList.remove('active-green','active-yellow','active-red');
+          b.classList.add('active-green');
+        });
+        todoList = data.todoList || [];
+      }
+
+      renderDailyTodos();
+      renderTodos();
+    }
+
+    function saveDaily() {
+      const data = getData();
+      const activeStatus = document.querySelector('#page-daily .status-bar .status-btn.active-green, #page-daily .status-bar .status-btn.active-yellow, #page-daily .status-bar .status-btn.active-red');
+      const status = activeStatus ? activeStatus.dataset.status : 'green';
+
+      data.dailyLog = {
+        date: getTodayStr(),
+        status,
+        sleepHours: parseFloat(document.getElementById('sleepHours').value),
+        mood: parseInt(document.getElementById('moodScore').value),
+        exercise: document.getElementById('exerciseDone').value,
+        p1Paper: document.getElementById('p1Paper').value,
+        p1Project: document.getElementById('p1Project').value,
+        p1Exam: document.getElementById('p1Exam').value,
+        eveningChoice: document.getElementById('eveningChoice').value,
+        eveningDone: document.getElementById('eveningDone').value,
+        tomorrow1: document.getElementById('tomorrow1').value,
+        tomorrow2: document.getElementById('tomorrow2').value,
+        tomorrow3: document.getElementById('tomorrow3').value,
+        dailyTodos
+      };
+      data.todoList = todoList;
+      saveData(data);
+      alert('已儲存');
+    }
+
+    function exportDaily() {
+      const data = getData();
+      const dl = data.dailyLog || {};
+      const content = `# Daily Check - ${dl.date || getTodayStr()}
+
+## 今日狀態
+- 睡眠：${dl.sleepHours || 7} h
+- 心情：${dl.mood || 7}/10
+- 運動：${dl.exercise === 'yes' ? '是' : '否'}
+- 今日整體：${dl.status || 'green'}
+
+## P1 產出
+- 論文：${dl.p1Paper || ''}
+- 期末專題：${dl.p1Project || ''}
+- 期末考：${dl.p1Exam || ''}
+
+## 晚上二擇一
+- 今天選：${dl.eveningChoice || '刷題'}
+- 完成內容：${dl.eveningDone || ''}
+
+## 明日三件必做
+1. ${dl.tomorrow1 || ''}
+2. ${dl.tomorrow2 || ''}
+3. ${dl.tomorrow3 || ''}
+`;
+      const blob = new Blob([content], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `daily-${getTodayStr()}.md`;
+      a.click();
+    }
+
+    // Weekly load/save
+    function loadWeekly() {
+      const data = getData();
+      const wl = data.weeklyLog || {};
+
+      document.getElementById('maxDeviation').value = wl.maxDeviation || '';
+      document.getElementById('maxProgress').value = wl.maxProgress || '';
+      document.getElementById('adjust1').value = wl.adjustments?.[0] || '';
+      document.getElementById('adjust2').value = wl.adjustments?.[1] || '';
+      document.getElementById('adjust3').value = wl.adjustments?.[2] || '';
+
+      const statusBar = document.querySelector('#page-weekly .status-bar');
+      statusBar.querySelectorAll('.status-btn').forEach(b => {
+        b.classList.remove('active-green','active-yellow','active-red');
+        if (b.dataset.status === (wl.overall || 'green')) {
+          b.classList.add('active-' + b.dataset.status);
+        }
+      });
+
+      // Load KPI values
+      const kpis = wl.kpis || {};
+      document.querySelectorAll('.kpi-input, .kpi-select').forEach(el => {
+        const key = el.dataset.kpi;
+        if (kpis[key] !== undefined) {
+          el.value = kpis[key];
+        }
+      });
+    }
+
+    function saveWeekly() {
+      const data = getData();
+      const activeStatus = document.querySelector('#page-weekly .status-bar .status-btn.active-green, #page-weekly .status-bar .status-btn.active-yellow, #page-weekly .status-bar .status-btn.active-red');
+      const status = activeStatus ? activeStatus.dataset.status : 'green';
+
+      const kpis = {};
+      document.querySelectorAll('.kpi-input, .kpi-select').forEach(el => {
+        kpis[el.dataset.kpi] = el.value;
+      });
+
+      data.weeklyLog = {
+        weekOf: getWeekStr(),
+        overall: status,
+        maxDeviation: document.getElementById('maxDeviation').value,
+        maxProgress: document.getElementById('maxProgress').value,
+        kpis,
+        adjustments: [
+          document.getElementById('adjust1').value,
+          document.getElementById('adjust2').value,
+          document.getElementById('adjust3').value
+        ].filter(Boolean)
+      };
+      saveData(data);
+      alert('已儲存');
+    }
+
+    // Planning load/save
+    function loadPlanning() {
+      const data = getData();
+      document.getElementById('weeklyPlan').value = data.weeklyPlan || '';
+      document.getElementById('tomorrowPlan').value = data.tomorrowPlan || '';
+    }
+
+    function savePlanning() {
+      const data = getData();
+      data.weeklyPlan = document.getElementById('weeklyPlan').value;
+      data.tomorrowPlan = document.getElementById('tomorrowPlan').value;
+      saveData(data);
+      alert('已儲存');
+    }
+
+    function copyTomorrowToToday() {
+      const plan = document.getElementById('tomorrowPlan').value;
+      document.querySelector('#page-daily .card:last-of-type .input-group:first-child input').value = plan;
+    }
+
+    // Flexible auto-save
+    function loadFlexible() {
+      const data = getData();
+      document.getElementById('flexibleNotes').value = data.flexibleNotes || '';
+    }
+
+    function autoSaveFlexible() {
+      const data = getData();
+      data.flexibleNotes = document.getElementById('flexibleNotes').value;
+      saveData(data);
+    }
+
+    // Goals load/save
+    function loadGoals() {
+      const data = getData();
+      renderGoals(data.goals || DEFAULT_GOALS);
+    }
+
+    function renderGoals(goals) {
+      const container = document.getElementById('goalsList');
+      container.innerHTML = goals.map((g, i) => `
+        <div class="goal-item">
+          <div class="goal-status ${g.status}"></div>
+          <div class="goal-content">
+            <div class="goal-name">${g.name}</div>
+            <div class="goal-detail">${g.detail || ''}</div>
+          </div>
+          <select onchange="updateGoalStatus(${i}, this.value)" style="padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <option value="pending" ${g.status==='pending'?'selected':''}>未開始</option>
+            <option value="wip" ${g.status==='wip'?'selected':''}>進行中</option>
+            <option value="done" ${g.status==='done'?'selected':''}>完成</option>
+          </select>
+          <button class="delete-btn" onclick="deleteGoal(${i})">×</button>
+        </div>
+      `).join('');
+    }
+
+    function updateGoalStatus(i, status) {
+      const data = getData();
+      if (data.goals && data.goals[i]) {
+        data.goals[i].status = status;
+        saveData(data);
+        renderGoals(data.goals);
+      }
+    }
+
+    function deleteGoal(i) {
+      const data = getData();
+      if (data.goals) {
+        data.goals.splice(i, 1);
+        saveData(data);
+        renderGoals(data.goals);
+      }
+    }
+
+    function addGoal() {
+      const name = document.getElementById('newGoalName').value.trim();
+      const detail = document.getElementById('newGoalDetail').value.trim();
+      if (!name) return;
+      const data = getData();
+      if (!data.goals) data.goals = [];
+      data.goals.push({ id: Date.now(), name, detail, status: 'pending' });
+      saveData(data);
+      document.getElementById('newGoalName').value = '';
+      document.getElementById('newGoalDetail').value = '';
+      renderGoals(data.goals);
+    }
+
+    function saveGoals() {
+      const data = getData();
+      saveData(data);
+      alert('已儲存');
+    }
+
+    // Init
+    document.getElementById('headerDate').textContent = formatDate(new Date());
+    loadDaily();
+  </script>
+</body>
+</html>
